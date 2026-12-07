@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AgroRegisto PT — Caderno de Campo & Gestão Agrícola</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f4f6f4;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    .tab-active {
+      color: #15803d;
+      border-top: 2px solid #15803d;
+      font-weight: 600;
+    }
+    .tab-inactive {
+      color: #64748b;
+      border-top: 2px solid transparent;
+    }
+  </style>
+</head>
+<body class="pb-24">
+
+  <!-- Cabeçalho Institucional -->
+  <header class="bg-emerald-800 text-white sticky top-0 z-30 shadow-sm">
+    <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="bg-emerald-600 text-xs font-semibold px-2 py-0.5 rounded uppercase tracking-wider">PT-PT</span>
+          <h1 class="text-base font-bold tracking-tight">AgroRegisto Digital</h1>
+        </div>
+        <p class="text-xs text-emerald-100 mt-0.5">Herdade de São Lourenço · NIF 509 482 110</p>
+      </div>
+      <div class="text-right">
+        <span class="text-[11px] block text-emerald-200">Campanha</span>
+        <span class="text-xs font-semibold bg-emerald-900/70 px-2.5 py-1 rounded-md">2026 / 2027</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
+
+    <!-- ECRÃ 1: PAINEL DA EXPLORAÇÃO -->
+    <section id="view-painel" class="space-y-4">
+      
+      <!-- Resumo KPIs -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="card p-3">
+          <span class="text-[11px] font-medium text-slate-500 block">Área Ativa</span>
+          <span class="text-lg font-bold text-slate-800">42,5 ha</span>
+          <span class="text-[10px] text-emerald-700 font-medium block mt-0.5">3 Parcelas iSIP</span>
+        </div>
+        <div class="card p-3">
+          <span class="text-[11px] font-medium text-slate-500 block">Custo Campanha</span>
+          <span id="kpi-custo-total" class="text-lg font-bold text-slate-800">1.845,00 €</span>
+          <span id="kpi-custo-ha" class="text-[10px] text-slate-500 block mt-0.5">43,41 €/ha</span>
+        </div>
+        <div class="card p-3">
+          <span class="text-[11px] font-medium text-slate-500 block">Em Carência</span>
+          <span id="kpi-carencia-count" class="text-lg font-bold text-amber-600">1 Parcela</span>
+          <span class="text-[10px] text-slate-500 block mt-0.5">Segurança IS</span>
+        </div>
+      </div>
+
+      <!-- Alertas de Intervalo de Segurança (Carência) -->
+      <div id="alertas-container" class="space-y-2"></div>
+
+      <!-- Ações Rápidas -->
+      <div class="card p-4 space-y-2.5">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Ações Rápidas no Campo</h2>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="switchTab('registo')" class="bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] transition text-white font-semibold text-sm py-3 px-3 rounded-xl flex items-center justify-center gap-2 shadow-sm">
+            <span>+ Registo Campo</span>
+          </button>
+          <button onclick="switchTab('faturas')" class="bg-slate-800 hover:bg-slate-900 active:scale-[0.99] transition text-white font-semibold text-sm py-3 px-3 rounded-xl flex items-center justify-center gap-2 shadow-sm">
+            <span>Ler Fatura (IA)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Parcelas da Exploração (Acordeão Limpo) -->
+      <div class="card overflow-hidden">
+        <button onclick="toggleSection('lista-parcelas')" class="w-full px-4 py-3.5 flex items-center justify-between text-left bg-white">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">Parcelas & Culturas (iSIP)</h2>
+            <p class="text-xs text-slate-500">Évora · Modo de Produção Integrada</p>
+          </div>
+          <span id="icon-lista-parcelas" class="text-slate-400 text-xs font-semibold">Ocultar ▲</span>
+        </button>
+        <div id="lista-parcelas" class="divide-y divide-slate-100 border-t border-slate-100 px-4">
+          <div class="py-3 flex justify-between items-center">
+            <div>
+              <p class="text-sm font-semibold text-slate-800">P01 · Olival da Serra</p>
+              <p class="text-xs text-slate-500">Olival Intensivo (Cobrançosa) · Ref. 482910-A</p>
+            </div>
+            <span class="text-xs font-bold bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-full">24,0 ha</span>
+          </div>
+          <div class="py-3 flex justify-between items-center">
+            <div>
+              <p class="text-sm font-semibold text-slate-800">P02 · Vinha Velha</p>
+              <p class="text-xs text-slate-500">Vinha (Aragonez / Trincadeira) · Ref. 482910-B</p>
+            </div>
+            <span class="text-xs font-bold bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-full">12,5 ha</span>
+          </div>
+          <div class="py-3 flex justify-between items-center">
+            <div>
+              <p class="text-sm font-semibold text-slate-800">P03 · Amendoal Sul</p>
+              <p class="text-xs text-slate-500">Amendoal Regadio (Lauranne) · Ref. 482910-C</p>
+            </div>
+            <span class="text-xs font-bold bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-full">6,0 ha</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Últimos Registos no Caderno -->
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800">Últimos Registos Fitossanitários</h2>
+          <button onclick="switchTab('relatorios')" class="text-xs font-semibold text-emerald-700 hover:underline">Ver todos</button>
+        </div>
+        <div id="ultimos-registos-lista" class="space-y-2.5"></div>
+      </div>
+
+    </section>
+
+    <!-- ECRÃ 2: NOVO REGISTO DE CAMPO -->
+    <section id="view-registo" class="hidden space-y-4">
+      <div class="card p-4 space-y-4">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-base font-bold text-slate-800">Novo Registo de Operação</h2>
+          <p class="text-xs text-slate-500">Preenchimento obrigatório para auditoria DGAV / IFAP</p>
+        </div>
+
+        <form id="form-registo" onsubmit="guardarRegisto(event)" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Parcela / Talhão *</label>
+            <select id="reg-parcela" onchange="atualizarCalculoDose()" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-600">
+              <option value="P01|Olival da Serra|24.0">P01 · Olival da Serra (24,0 ha)</option>
+              <option value="P02|Vinha Velha|12.5">P02 · Vinha Velha (12,5 ha)</option>
+              <option value="P03|Amendoal Sul|6.0">P03 · Amendoal Sul (6,0 ha)</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Data Aplicação *</label>
+              <input type="date" id="reg-data" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Tipo Operação *</label>
+              <select id="reg-tipo" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-600">
+                <option value="Tratamento Fitossanitário">Fitossanitário</option>
+                <option value="Fertilização / Adubação">Fertilização</option>
+                <option value="Rega Controlada">Rega</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Produto Comercial (Base DGAV) *</label>
+            <select id="reg-produto" onchange="preencherDadosProduto()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-600">
+              <option value="Cobre Nordox 75 WG|Óxido cuproso|AV 1420|14|2.0|kg">Cobre Nordox 75 WG (Fungicida)</option>
+              <option value="Karate Zeon|Lambda-cialotrina|AV 0892|7|0.15|L">Karate Zeon (Inseticida · Mosca/Traça)</option>
+              <option value="Ridomil Gold MZ|Metalaxil-M + Mancozebe|AV 1104|21|2.5|kg">Ridomil Gold MZ (Míldio)</option>
+              <option value="Adubo NPK 12-12-17|Azoto/Fósforo/Potássio|Fertilizante CE|0|150|kg">Adubo NPK 12-12-17 (Solo)</option>
+            </select>
+          </div>
+
+          <!-- Ficha Técnica Automática -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
+            <div class="flex justify-between">
+              <span class="text-slate-500">Substância Ativa:</span>
+              <span id="info-substancia" class="font-semibold text-slate-800">Óxido cuproso</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Autorização Venda:</span>
+              <span id="info-av" class="font-semibold text-slate-800">AV 1420</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Intervalo Segurança (IS):</span>
+              <span id="info-is" class="font-bold text-amber-700">14 dias</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Dose / Hectare *</label>
+              <div class="relative">
+                <input type="number" step="0.01" id="reg-dose" value="2.0" oninput="atualizarCalculoDose()" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-600" />
+                <span id="reg-unidade" class="absolute right-3 top-2.5 text-xs font-semibold text-slate-400">kg/ha</span>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Total Gasto (Armazém)</label>
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2.5 text-sm font-bold text-emerald-900">
+                <span id="reg-total-gasto">48,00 kg</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Praga / Inimigo Alvo</label>
+              <input type="text" id="reg-praga" value="Olho-de-pavão" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Cartão Aplicador</label>
+              <input type="text" id="reg-aplicador" value="AP-209481-PT" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-600" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm py-3.5 rounded-xl shadow-sm transition">
+            Gravar no Caderno de Campo
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ECRÃ 3: LEITOR INTELIGENTE DE FATURAS (IA) -->
+    <section id="view-faturas" class="hidden space-y-4">
+      <div class="card p-4 space-y-4">
+        <div class="border-b border-slate-100 pb-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-800">Extrator de Faturas & Talões</h2>
+            <span class="text-[11px] font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">IA Gemini OCR</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">Fotografe a fatura do fornecedor agrícola para extrair NIF, IVA e lançar nos custos.</p>
+        </div>
+
+        <!-- Área de Upload / Simulação -->
+        <div class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center space-y-3 bg-slate-50">
+          <p class="text-xs text-slate-600">Selecione um ficheiro PDF/Foto ou teste a leitura automática com uma fatura exemplo:</p>
+          <div class="flex flex-col sm:flex-row gap-2 justify-center">
+            <label class="cursor-pointer bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-xs py-2.5 px-4 rounded-xl transition">
+              <span>Carregar Fatura (PDF/JPG)</span>
+              <input type="file" accept="image/*,.pdf" onchange="simularLeituraIA()" class="hidden" />
+            </label>
+            <button type="button" onclick="simularLeituraIA()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs py-2.5 px-4 rounded-xl transition">
+              Testar Extração IA Agora
+            </button>
+          </div>
+        </div>
+
+        <!-- Estado de Processamento -->
+        <div id="ia-loading" class="hidden py-4 text-center space-y-2">
+          <div class="inline-block w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+          <p class="text-xs font-medium text-indigo-700">A ler NIF, artigos e taxas de IVA via IA...</p>
+        </div>
+
+        <!-- Resultado Extraído Editável -->
+        <form id="ia-resultado" onsubmit="guardarFatura(event)" class="hidden space-y-3 border-t border-slate-100 pt-3">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 text-xs text-emerald-800 font-medium">
+            Dados extraídos com sucesso. Confirme para lançar na contabilidade:
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Fornecedor</label>
+              <input type="text" id="fat-fornecedor" value="AgroAlentejo Insumos, Lda" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">NIF Fornecedor</label>
+              <input type="text" id="fat-nif" value="504 819 332" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Data</label>
+              <input type="date" id="fat-data" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Taxa IVA</label>
+              <select id="fat-iva" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs">
+                <option value="6%">6% (Reduzida)</option>
+                <option value="13%">13% (Intermédia)</option>
+                <option value="23%">23% (Normal)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Total c/ IVA (€)</label>
+              <input type="number" step="0.01" id="fat-valor" value="340.50" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Descrição / Categoria</label>
+            <input type="text" id="fat-desc" value="Fitofármacos · Cobre Nordox 75 WG (10 kg)" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+          </div>
+
+          <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs py-3 rounded-xl transition">
+            Confirmar & Lançar Despesa
+          </button>
+        </form>
+      </div>
+
+      <!-- Histórico de Faturas -->
+      <div class="card p-4 space-y-3">
+        <h3 class="text-sm font-bold text-slate-800">Faturas Lançadas (Prontas p/ Contabilista)</h3>
+        <div id="lista-faturas" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
+    <!-- ECRÃ 4: RELATÓRIOS & EXPORTAÇÃO OFICIAL -->
+    <section id="view-relatorios" class="hidden space-y-4">
+      <div class="card p-4 space-y-3">
+        <h2 class="text-base font-bold text-slate-800">Auditoria & Exportação</h2>
+        <p class="text-xs text-slate-500">Exporte os ficheiros formatados para o técnico agrícola (Caderno de Campo) ou para o gabinete de contabilidade.</p>
+
+        <div class="grid grid-cols-1 gap-2.5 pt-1">
+          <button onclick="exportarCSV('caderno')" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs py-3 px-4 rounded-xl flex items-center justify-between transition">
+            <span>Descarregar Caderno de Campo (Excel / CSV)</span>
+            <span class="bg-emerald-900/50 px-2 py-0.5 rounded text-[11px]">DGAV / IFAP</span>
+          </button>
+
+          <button onclick="exportarCSV('faturas')" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs py-3 px-4 rounded-xl flex items-center justify-between transition">
+            <span>Descarregar Mapa de Faturas & IVA (Excel / CSV)</span>
+            <span class="bg-slate-700 px-2 py-0.5 rounded text-[11px]">Contabilidade</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabela Completa do Caderno -->
+      <div class="card p-4 space-y-3">
+        <h3 class="text-sm font-bold text-slate-800">Histórico Completo de Operações</h3>
+        <div id="historico-completo-lista" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Notificação Toast -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+    Operação concluída!
+  </div>
+
+  <!-- Navegação Inferior Fixa -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-40">
+    <div class="max-w-lg mx-auto grid grid-cols-4 text-center">
+      <button id="tab-painel" onclick="switchTab('painel')" class="py-3 text-xs tab-active flex flex-col items-center gap-0.5">
+        <span>Painel</span>
+      </button>
+      <button id="tab-registo" onclick="switchTab('registo')" class="py-3 text-xs tab-inactive flex flex-col items-center gap-0.5">
+        <span>+ Campo</span>
+      </button>
+      <button id="tab-faturas" onclick="switchTab('faturas')" class="py-3 text-xs tab-inactive flex flex-col items-center gap-0.5">
+        <span>Faturas IA</span>
+      </button>
+      <button id="tab-relatorios" onclick="switchTab('relatorios')" class="py-3 text-xs tab-inactive flex flex-col items-center gap-0.5">
+        <span>Exportar</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // Dados Iniciais Realistas (Alentejo - Portugal)
+    const hoje = new Date();
+    const formatarDataISO = (d) => d.toISOString().split('T')[0];
+    const adicionarDias = (dataStr, dias) => {
+      const dt = new Date(dataStr + 'T12:00:00');
+      dt.setDate(dt.getDate() + parseInt(dias, 10));
+      return formatarDataISO(dt);
+    };
+    const formatarDataPT = (dataStr) => {
+      if (!dataStr) return '';
+      const [ano, mes, dia] = dataStr.split('-');
+      return `${dia}/${mes}/${ano}`;
+    };
+
+    const dataRecente = formatarDataISO(new Date(hoje.getTime() - 4 * 86400000)); // 4 dias atrás
+    const dataPassada = formatarDataISO(new Date(hoje.getTime() - 25 * 86400000)); // 25 dias atrás
+
+    let registosCampo = [
+      {
+        id: 1,
+        parcelaCod: 'P02',
+        parcelaNome: 'Vinha Velha',
+        area: 12.5,
+        data: dataRecente,
+        tipo: 'Tratamento Fitossanitário',
+        produto: 'Ridomil Gold MZ',
+        substancia: 'Metalaxil-M + Mancozebe',
+        av: 'AV 1104',
+        dose: 2.5,
+        unidade: 'kg',
+        total: 31.25,
+        praga: 'Míldio da Vinha',
+        isDias: 21,
+        dataSeguraColheita: adicionarDias(dataRecente, 21),
+        aplicador: 'AP-209481-PT'
+      },
+      {
+        id: 2,
+        parcelaCod: 'P01',
+        parcelaNome: 'Olival da Serra',
+        area: 24.0,
+        data: dataPassada,
+        tipo: 'Tratamento Fitossanitário',
+        produto: 'Cobre Nordox 75 WG',
+        substancia: 'Óxido cuproso',
+        av: 'AV 1420',
+        dose: 2.0,
+        unidade: 'kg',
+        total: 48.0,
+        praga: 'Olho-de-pavão',
+        isDias: 14,
+        dataSeguraColheita: adicionarDias(dataPassada, 14),
+        aplicador: 'AP-209481-PT'
+      }
+    ];
+
+    let faturasDespesas = [
+      {
+        id: 101,
+        data: dataPassada,
+        fornecedor: 'Cooperativa Agrícola de Évora',
+        nif: '501 229 840',
+        desc: 'Adubo NPK 12-12-17 + Micronutrientes',
+        iva: '6%',
+        valor: 1120.00
+      },
+      {
+        id: 102,
+        data: dataRecente,
+        fornecedor: 'Fitocampo Sul, Lda',
+        nif: '508 912 441',
+        desc: 'Fungicidas Campanha Primavera',
+        iva: '6%',
+        valor: 725.00
+      }
+    ];
+
+    // Inicialização
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('reg-data').value = formatarDataISO(hoje);
+      document.getElementById('fat-data').value = formatarDataISO(hoje);
+      atualizarCalculoDose();
+      renderizarTudo();
+    });
+
+    // Navegação por Separadores (Tabs)
+    function switchTab(tabName) {
+      ['painel', 'registo', 'faturas', 'relatorios'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+        const btn = document.getElementById(`tab-${v}`);
+        btn.classList.remove('tab-active');
+        btn.classList.add('tab-inactive');
+      });
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      activeBtn.classList.remove('tab-inactive');
+      activeBtn.classList.add('tab-active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleSection(id) {
+      const el = document.getElementById(id);
+      const icon = document.getElementById(`icon-${id}`);
+      el.classList.toggle('hidden');
+      icon.textContent = el.classList.contains('hidden') ? 'Mostrar ▼' : 'Ocultar ▲';
+    }
+
+    function mostrarToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2800);
+    }
+
+    // Autopreenchimento técnico do produto fitofármaco
+    function preencherDadosProduto() {
+      const val = document.getElementById('reg-produto').value;
+      const [nome, substancia, av, isDias, dosePadrao, unidade] = val.split('|');
+      document.getElementById('info-substancia').textContent = substancia;
+      document.getElementById('info-av').textContent = av;
+      document.getElementById('info-is').textContent = isDias === '0' ? 'Sem carência' : `${isDias} dias`;
+      document.getElementById('reg-dose').value = dosePadrao;
+      document.getElementById('reg-unidade').textContent = `${unidade}/ha`;
+      atualizarCalculoDose();
+    }
+
+    function atualizarCalculoDose() {
+      const parcelaVal = document.getElementById('reg-parcela').value;
+      const area = parseFloat(parcelaVal.split('|')[2]) || 0;
+      const dose = parseFloat(document.getElementById('reg-dose').value) || 0;
+      const unidade = document.getElementById('reg-produto').value.split('|')[5];
+      const total = (area * dose).toFixed(2).replace('.', ',');
+      document.getElementById('reg-total-gasto').textContent = `${total} ${unidade}`;
+    }
+
+    // Guardar novo registo no Caderno de Campo
+    function guardarRegisto(e) {
+      e.preventDefault();
+      const [parcelaCod, parcelaNome, areaStr] = document.getElementById('reg-parcela').value.split('|');
+      const area = parseFloat(areaStr);
+      const data = document.getElementById('reg-data').value;
+      const tipo = document.getElementById('reg-tipo').value;
+      const [produto, substancia, av, isDiasStr, , unidade] = document.getElementById('reg-produto').value.split('|');
+      const dose = parseFloat(document.getElementById('reg-dose').value);
+      const isDias = parseInt(isDiasStr, 10);
+
+      const novo = {
+        id: Date.now(),
+        parcelaCod,
+        parcelaNome,
+        area,
+        data,
+        tipo,
+        produto,
+        substancia,
+        av,
+        dose,
+        unidade,
+        total: +(area * dose).toFixed(2),
+        praga: document.getElementById('reg-praga').value,
+        isDias,
+        dataSeguraColheita: adicionarDias(data, isDias),
+        aplicador: document.getElementById('reg-aplicador').value
+      };
+
+      registosCampo.unshift(novo);
+      renderizarTudo();
+      switchTab('painel');
+      mostrarToast('Registo gravado no Caderno de Campo!');
+    }
+
+    // Simular extração OCR / Gemini API numa fatura
+    function simularLeituraIA() {
+      document.getElementById('ia-resultado').classList.add('hidden');
+      document.getElementById('ia-loading').classList.remove('hidden');
+      setTimeout(() => {
+        document.getElementById('ia-loading').classList.add('hidden');
+        document.getElementById('ia-resultado').classList.remove('hidden');
+        mostrarToast('Campos extraídos pela IA!');
+      }, 900);
+    }
+
+    function guardarFatura(e) {
+      e.preventDefault();
+      const novaFat = {
+        id: Date.now(),
+        data: document.getElementById('fat-data').value,
+        fornecedor: document.getElementById('fat-fornecedor').value,
+        nif: document.getElementById('fat-nif').value,
+        desc: document.getElementById('fat-desc').value,
+        iva: document.getElementById('fat-iva').value,
+        valor: parseFloat(document.getElementById('fat-valor').value)
+      };
+      faturasDespesas.unshift(novaFat);
+      document.getElementById('ia-resultado').classList.add('hidden');
+      renderizarTudo();
+      mostrarToast('Fatura lançada na contabilidade!');
+    }
+
+    // Renderização dinâmica dos painéis e alertas
+    function renderizarTudo() {
+      const hojeStr = formatarDataISO(hoje);
+
+      // 1. Verificar parcelas em Intervalo de Segurança ativo
+      const alertas = registosCampo.filter(r => r.isDias > 0 && r.dataSeguraColheita > hojeStr);
+      document.getElementById('kpi-carencia-count').textContent =
+        alertas.length === 1 ? '1 Parcela' : `${alertas.length} Parcelas`;
+
+      const alertasContainer = document.getElementById('alertas-container');
+      alertasContainer.innerHTML = alertas.map(a => `
+        <div class="bg-amber-50 border border-amber-300 rounded-xl p-3 flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wide text-amber-800 block">Intervalo de Segurança Ativo</span>
+            <p class="text-xs text-amber-900 mt-0.5">
+              <strong>${a.parcelaCod} (${a.parcelaNome})</strong>: Colheita interditada até <strong>${formatarDataPT(a.dataSeguraColheita)}</strong> (${a.produto}).
+            </p>
+          </div>
+          <span class="text-xs font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded-md shrink-0">${a.isDias}d</span>
+        </div>
+      `).join('');
+
+      // 2. Atualizar KPIs de Custos
+      const totalCusto = faturasDespesas.reduce((acc, f) => acc + f.valor, 0);
+      const custoHa = totalCusto / 42.5;
+      document.getElementById('kpi-custo-total').textContent =
+        totalCusto.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+      document.getElementById('kpi-custo-ha').textContent =
+        custoHa.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €/ha';
+
+      // 3. Renderizar Listas de Registos
+      const cardRegistoHTML = (r) => `
+        <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/60 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-800">${r.parcelaCod} · ${r.parcelaNome}</span>
+            <span class="text-[11px] text-slate-500 font-medium">${formatarDataPT(r.data)}</span>
+          </div>
+          <p class="text-xs font-semibold text-slate-800">${r.produto} <span class="font-normal text-slate-500">(${r.av})</span></p>
+          <div class="flex items-center justify-between text-[11px] text-slate-600 pt-1 border-t border-slate-200/70">
+            <span>Dose: <strong>${r.dose} ${r.unidade}/ha</strong> (Total: ${r.total} ${r.unidade})</span>
+            <span>Carência até: <strong>${formatarDataPT(r.dataSeguraColheita)}</strong></span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('ultimos-registos-lista').innerHTML =
+        registosCampo.slice(0, 3).map(cardRegistoHTML).join('');
+      document.getElementById('historico-completo-lista').innerHTML =
+        registosCampo.map(cardRegistoHTML).join('');
+
+      // 4. Renderizar Lista de Faturas
+      document.getElementById('lista-faturas').innerHTML = faturasDespesas.map(f => `
+        <div class="py-2.5 flex items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-bold text-slate-800">${f.fornecedor}</p>
+            <p class="text-[11px] text-slate-500">NIF ${f.nif} · ${formatarDataPT(f.data)} · IVA ${f.iva}</p>
+            <p class="text-[11px] text-slate-600 mt-0.5">${f.desc}</p>
+          </div>
+          <span class="text-xs font-bold text-slate-900 shrink-0">
+            ${f.valor.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €
+          </span>
+        </div>
+      `).join('');
+    }
+
+    // Exportação Real para Excel Português (CSV com BOM e ponto e vírgula)
+    function exportarCSV(tipo) {
+      let linhas = [];
+      let nomeFicheiro = '';
+
+      if (tipo === 'caderno') {
+        linhas.push(['Data', 'Parcela', 'Cultura/Local', 'Area_ha', 'Operacao', 'Produto_Comercial', 'Substancia_Ativa', 'Autorizacao_DGAV', 'Dose_ha', 'Total_Aplicado', 'Alvo', 'IS_Dias', 'Data_Segura_Colheita', 'Cartao_Aplicador'].join(';'));
+        registosCampo.forEach(r => {
+          linhas.push([
+            formatarDataPT(r.data),
+            r.parcelaCod,
+            r.parcelaNome,
+            String(r.area).replace('.', ','),
+            r.tipo,
+            r.produto,
+            r.substancia,
+            r.av,
+            `${String(r.dose).replace('.', ',')} ${r.unidade}`,
+            `${String(r.total).replace('.', ',')} ${r.unidade}`,
+            r.praga,
+            r.isDias,
+            formatarDataPT(r.dataSeguraColheita),
+            r.aplicador
+          ].join(';'));
+        });
+        nomeFicheiro = 'Caderno_Campo_PT_2026.csv';
+      } else {
+        linhas.push(['Data_Fatura', 'Fornecedor', 'NIF_Fornecedor', 'Descricao', 'Taxa_IVA', 'Valor_Total_EUR'].join(';'));
+        faturasDespesas.forEach(f => {
+          linhas.push([
+            formatarDataPT(f.data),
+            f.fornecedor,
+            f.nif,
+            f.desc,
+            f.iva,
+            f.valor.toFixed(2).replace('.', ',')
+          ].join(';'));
+        });
+        nomeFicheiro = 'Mapa_Faturas_Contabilidade_PT_2026.csv';
+      }
+
+      const csvContent = '\uFEFF' + linhas.join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', nomeFicheiro);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      mostrarToast(`Ficheiro ${nomeFicheiro} descarregado!`);
+    }
+  </script>
+</body>
+</html>
